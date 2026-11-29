@@ -268,6 +268,10 @@ When you require `mock-fs`, Node's own `fs` module is patched to allow the bindi
 
 **Note** `mock-fs` is not compatible with `graceful-fs@3.x` but works with `graceful-fs@4.x`.
 
+On Node.js versions with native asynchronous write jobs, load `mock-fs`
+before saving a reference to `fs.writeFile`. A callback-based path write
+through an earlier reference can report `ENOTSUP` while the mock is active.
+
 Mock file access is controlled based on file mode where `process.getuid()` and `process.getgid()` are available (POSIX systems).  On other systems (e.g. Windows) the file mode has no effect.
 
 Tested on Linux, OSX, and Windows using Node 18 through 22.  Check the tickets for a list of [known issues](https://github.com/tschaub/mock-fs/issues).
