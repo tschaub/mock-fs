@@ -4,6 +4,7 @@ const mock = require('../../lib/index.js');
 const helper = require('../helper.js');
 
 const assert = helper.assert;
+const {F_OK, R_OK, W_OK, X_OK} = fs.constants;
 
 if (process.getuid && process.getgid) {
   // TODO: figure out how fs.access() works on Windows (without gid/uid)
@@ -78,15 +79,15 @@ if (process.getuid && process.getgid) {
     });
 
     it('works F_OK and 000', function (done) {
-      fs.access('path/to/000', fs.F_OK, done);
+      fs.access('path/to/000', F_OK, done);
     });
 
     it('promise works F_OK and 000', function (done) {
-      fs.promises.access('path/to/000', fs.F_OK).then(done, done);
+      fs.promises.access('path/to/000', F_OK).then(done, done);
     });
 
     it('generates EACCES for R_OK and 000', function (done) {
-      fs.access('path/to/000', fs.R_OK, function (err) {
+      fs.access('path/to/000', R_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -94,7 +95,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for R_OK and 000', function (done) {
-      fs.promises.access('path/to/000', fs.R_OK).then(
+      fs.promises.access('path/to/000', R_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -107,7 +108,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('generates EACCES for W_OK and 000', function (done) {
-      fs.access('path/to/000', fs.W_OK, function (err) {
+      fs.access('path/to/000', W_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -115,7 +116,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for W_OK and 000', function (done) {
-      fs.promises.access('path/to/000', fs.W_OK).then(
+      fs.promises.access('path/to/000', W_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -128,7 +129,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('generates EACCES for X_OK and 000', function (done) {
-      fs.access('path/to/000', fs.X_OK, function (err) {
+      fs.access('path/to/000', X_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -136,7 +137,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for X_OK and 000', function (done) {
-      fs.promises.access('path/to/000', fs.X_OK).then(
+      fs.promises.access('path/to/000', X_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -157,23 +158,23 @@ if (process.getuid && process.getgid) {
     });
 
     it('works F_OK and 111', function (done) {
-      fs.access('path/to/111', fs.F_OK, done);
+      fs.access('path/to/111', F_OK, done);
     });
 
     it('promise works F_OK and 111', function (done) {
-      fs.promises.access('path/to/111', fs.F_OK).then(done, done);
+      fs.promises.access('path/to/111', F_OK).then(done, done);
     });
 
     it('works X_OK and 111', function (done) {
-      fs.access('path/to/111', fs.X_OK, done);
+      fs.access('path/to/111', X_OK, done);
     });
 
     it('promise works X_OK and 111', function (done) {
-      fs.promises.access('path/to/111', fs.X_OK).then(done, done);
+      fs.promises.access('path/to/111', X_OK).then(done, done);
     });
 
     it('generates EACCES for R_OK and 111', function (done) {
-      fs.access('path/to/111', fs.R_OK, function (err) {
+      fs.access('path/to/111', R_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -181,7 +182,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for R_OK and 111', function (done) {
-      fs.promises.access('path/to/111', fs.R_OK).then(
+      fs.promises.access('path/to/111', R_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -194,7 +195,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('generates EACCES for W_OK and 111', function (done) {
-      fs.access('path/to/111', fs.W_OK, function (err) {
+      fs.access('path/to/111', W_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -202,7 +203,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for W_OK and 111', function (done) {
-      fs.promises.access('path/to/111', fs.W_OK).then(
+      fs.promises.access('path/to/111', W_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -223,23 +224,23 @@ if (process.getuid && process.getgid) {
     });
 
     it('works F_OK and 222', function (done) {
-      fs.access('path/to/write/only', fs.F_OK, done);
+      fs.access('path/to/write/only', F_OK, done);
     });
 
     it('promise works F_OK and 222', function (done) {
-      fs.promises.access('path/to/write/only', fs.F_OK).then(done, done);
+      fs.promises.access('path/to/write/only', F_OK).then(done, done);
     });
 
     it('works W_OK and 222', function (done) {
-      fs.access('path/to/write/only', fs.W_OK, done);
+      fs.access('path/to/write/only', W_OK, done);
     });
 
     it('promise works W_OK and 222', function (done) {
-      fs.promises.access('path/to/write/only', fs.W_OK).then(done, done);
+      fs.promises.access('path/to/write/only', W_OK).then(done, done);
     });
 
     it('generates EACCES for R_OK and 222', function (done) {
-      fs.access('path/to/write/only', fs.R_OK, function (err) {
+      fs.access('path/to/write/only', R_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -247,7 +248,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for R_OK and 222', function (done) {
-      fs.promises.access('path/to/write/only', fs.R_OK).then(
+      fs.promises.access('path/to/write/only', R_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -260,7 +261,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('generates EACCES for X_OK and 222', function (done) {
-      fs.access('path/to/write/only', fs.X_OK, function (err) {
+      fs.access('path/to/write/only', X_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -268,7 +269,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for X_OK and 222', function (done) {
-      fs.promises.access('path/to/write/only', fs.X_OK).then(
+      fs.promises.access('path/to/write/only', X_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -289,39 +290,39 @@ if (process.getuid && process.getgid) {
     });
 
     it('works F_OK and 333', function (done) {
-      fs.access('path/to/333', fs.F_OK, done);
+      fs.access('path/to/333', F_OK, done);
     });
 
     it('promise works F_OK and 333', function (done) {
-      fs.promises.access('path/to/333', fs.F_OK).then(done, done);
+      fs.promises.access('path/to/333', F_OK).then(done, done);
     });
 
     it('works W_OK and 333', function (done) {
-      fs.access('path/to/333', fs.W_OK, done);
+      fs.access('path/to/333', W_OK, done);
     });
 
     it('promise works W_OK and 333', function (done) {
-      fs.promises.access('path/to/333', fs.W_OK).then(done, done);
+      fs.promises.access('path/to/333', W_OK).then(done, done);
     });
 
     it('works X_OK and 333', function (done) {
-      fs.access('path/to/333', fs.X_OK, done);
+      fs.access('path/to/333', X_OK, done);
     });
 
     it('promise works X_OK and 333', function (done) {
-      fs.promises.access('path/to/333', fs.X_OK).then(done, done);
+      fs.promises.access('path/to/333', X_OK).then(done, done);
     });
 
     it('works X_OK | W_OK and 333', function (done) {
-      fs.access('path/to/333', fs.X_OK | fs.W_OK, done);
+      fs.access('path/to/333', X_OK | W_OK, done);
     });
 
     it('promise works X_OK | W_OK and 333', function (done) {
-      fs.promises.access('path/to/333', fs.X_OK | fs.W_OK).then(done, done);
+      fs.promises.access('path/to/333', X_OK | W_OK).then(done, done);
     });
 
     it('generates EACCES for R_OK and 333', function (done) {
-      fs.access('path/to/333', fs.R_OK, function (err) {
+      fs.access('path/to/333', R_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -329,7 +330,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for R_OK and 333', function (done) {
-      fs.promises.access('path/to/333', fs.R_OK).then(
+      fs.promises.access('path/to/333', R_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -350,23 +351,23 @@ if (process.getuid && process.getgid) {
     });
 
     it('works F_OK and 444', function (done) {
-      fs.access('path/to/444', fs.F_OK, done);
+      fs.access('path/to/444', F_OK, done);
     });
 
     it('promise works F_OK and 444', function (done) {
-      fs.promises.access('path/to/444', fs.F_OK).then(done, done);
+      fs.promises.access('path/to/444', F_OK).then(done, done);
     });
 
     it('works R_OK and 444', function (done) {
-      fs.access('path/to/444', fs.R_OK, done);
+      fs.access('path/to/444', R_OK, done);
     });
 
     it('promise works R_OK and 444', function (done) {
-      fs.promises.access('path/to/444', fs.R_OK).then(done, done);
+      fs.promises.access('path/to/444', R_OK).then(done, done);
     });
 
     it('generates EACCES for W_OK and 444', function (done) {
-      fs.access('path/to/444', fs.W_OK, function (err) {
+      fs.access('path/to/444', W_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -374,7 +375,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for W_OK and 444', function (done) {
-      fs.promises.access('path/to/444', fs.W_OK).then(
+      fs.promises.access('path/to/444', W_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -387,7 +388,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('generates EACCES for X_OK and 444', function (done) {
-      fs.access('path/to/444', fs.X_OK, function (err) {
+      fs.access('path/to/444', X_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -395,7 +396,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for X_OK and 444', function (done) {
-      fs.promises.access('path/to/444', fs.X_OK).then(
+      fs.promises.access('path/to/444', X_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -416,39 +417,39 @@ if (process.getuid && process.getgid) {
     });
 
     it('works F_OK and 555', function (done) {
-      fs.access('path/to/555', fs.F_OK, done);
+      fs.access('path/to/555', F_OK, done);
     });
 
     it('promise works F_OK and 555', function (done) {
-      fs.promises.access('path/to/555', fs.F_OK).then(done, done);
+      fs.promises.access('path/to/555', F_OK).then(done, done);
     });
 
     it('works R_OK and 555', function (done) {
-      fs.access('path/to/555', fs.R_OK, done);
+      fs.access('path/to/555', R_OK, done);
     });
 
     it('promise works R_OK and 555', function (done) {
-      fs.promises.access('path/to/555', fs.R_OK).then(done, done);
+      fs.promises.access('path/to/555', R_OK).then(done, done);
     });
 
     it('works X_OK and 555', function (done) {
-      fs.access('path/to/555', fs.X_OK, done);
+      fs.access('path/to/555', X_OK, done);
     });
 
     it('promise works X_OK and 555', function (done) {
-      fs.promises.access('path/to/555', fs.X_OK).then(done, done);
+      fs.promises.access('path/to/555', X_OK).then(done, done);
     });
 
     it('works R_OK | X_OK and 555', function (done) {
-      fs.access('path/to/555', fs.R_OK | fs.X_OK, done);
+      fs.access('path/to/555', R_OK | X_OK, done);
     });
 
     it('promise works R_OK | X_OK and 555', function (done) {
-      fs.promises.access('path/to/555', fs.R_OK | fs.X_OK).then(done, done);
+      fs.promises.access('path/to/555', R_OK | X_OK).then(done, done);
     });
 
     it('generates EACCES for W_OK and 555', function (done) {
-      fs.access('path/to/555', fs.W_OK, function (err) {
+      fs.access('path/to/555', W_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -456,7 +457,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for W_OK and 555', function (done) {
-      fs.promises.access('path/to/555', fs.W_OK).then(
+      fs.promises.access('path/to/555', W_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -477,39 +478,39 @@ if (process.getuid && process.getgid) {
     });
 
     it('works F_OK and 666', function (done) {
-      fs.access('path/to/666', fs.F_OK, done);
+      fs.access('path/to/666', F_OK, done);
     });
 
     it('promise works F_OK and 666', function (done) {
-      fs.promises.access('path/to/666', fs.F_OK).then(done, done);
+      fs.promises.access('path/to/666', F_OK).then(done, done);
     });
 
     it('works R_OK and 666', function (done) {
-      fs.access('path/to/666', fs.R_OK, done);
+      fs.access('path/to/666', R_OK, done);
     });
 
     it('promise works R_OK and 666', function (done) {
-      fs.promises.access('path/to/666', fs.R_OK).then(done, done);
+      fs.promises.access('path/to/666', R_OK).then(done, done);
     });
 
     it('works W_OK and 666', function (done) {
-      fs.access('path/to/666', fs.W_OK, done);
+      fs.access('path/to/666', W_OK, done);
     });
 
     it('promise works W_OK and 666', function (done) {
-      fs.promises.access('path/to/666', fs.W_OK).then(done, done);
+      fs.promises.access('path/to/666', W_OK).then(done, done);
     });
 
     it('works R_OK | W_OK and 666', function (done) {
-      fs.access('path/to/666', fs.R_OK | fs.W_OK, done);
+      fs.access('path/to/666', R_OK | W_OK, done);
     });
 
     it('promise works R_OK | W_OK and 666', function (done) {
-      fs.promises.access('path/to/666', fs.R_OK | fs.W_OK).then(done, done);
+      fs.promises.access('path/to/666', R_OK | W_OK).then(done, done);
     });
 
     it('generates EACCES for X_OK and 666', function (done) {
-      fs.access('path/to/666', fs.X_OK, function (err) {
+      fs.access('path/to/666', X_OK, function (err) {
         assert.instanceOf(err, Error);
         assert.equal(err.code, 'EACCES');
         done();
@@ -517,7 +518,7 @@ if (process.getuid && process.getgid) {
     });
 
     it('promise generates EACCES for X_OK and 666', function (done) {
-      fs.promises.access('path/to/666', fs.X_OK).then(
+      fs.promises.access('path/to/666', X_OK).then(
         function () {
           done(new Error('should not succeed.'));
         },
@@ -538,69 +539,67 @@ if (process.getuid && process.getgid) {
     });
 
     it('works F_OK and 777', function (done) {
-      fs.access('path/to/777', fs.F_OK, done);
+      fs.access('path/to/777', F_OK, done);
     });
 
     it('promise works F_OK and 777', function (done) {
-      fs.promises.access('path/to/777', fs.F_OK).then(done, done);
+      fs.promises.access('path/to/777', F_OK).then(done, done);
     });
 
     it('works R_OK and 777', function (done) {
-      fs.access('path/to/777', fs.R_OK, done);
+      fs.access('path/to/777', R_OK, done);
     });
 
     it('promise works R_OK and 777', function (done) {
-      fs.promises.access('path/to/777', fs.R_OK).then(done, done);
+      fs.promises.access('path/to/777', R_OK).then(done, done);
     });
 
     it('works W_OK and 777', function (done) {
-      fs.access('path/to/777', fs.W_OK, done);
+      fs.access('path/to/777', W_OK, done);
     });
 
     it('promise works W_OK and 777', function (done) {
-      fs.promises.access('path/to/777', fs.W_OK).then(done, done);
+      fs.promises.access('path/to/777', W_OK).then(done, done);
     });
 
     it('works X_OK and 777', function (done) {
-      fs.access('path/to/777', fs.X_OK, done);
+      fs.access('path/to/777', X_OK, done);
     });
 
     it('promise works X_OK and 777', function (done) {
-      fs.promises.access('path/to/777', fs.X_OK).then(done, done);
+      fs.promises.access('path/to/777', X_OK).then(done, done);
     });
 
     it('works X_OK | W_OK and 777', function (done) {
-      fs.access('path/to/777', fs.X_OK | fs.W_OK, done);
+      fs.access('path/to/777', X_OK | W_OK, done);
     });
 
     it('promise works X_OK | W_OK and 777', function (done) {
-      fs.promises.access('path/to/777', fs.X_OK | fs.W_OK).then(done, done);
+      fs.promises.access('path/to/777', X_OK | W_OK).then(done, done);
     });
 
     it('works X_OK | R_OK and 777', function (done) {
-      fs.access('path/to/777', fs.X_OK | fs.R_OK, done);
+      fs.access('path/to/777', X_OK | R_OK, done);
     });
 
     it('promise works X_OK | R_OK and 777', function (done) {
-      fs.promises.access('path/to/777', fs.X_OK | fs.R_OK).then(done, done);
+      fs.promises.access('path/to/777', X_OK | R_OK).then(done, done);
     });
 
     it('works R_OK | W_OK and 777', function (done) {
-      fs.access('path/to/777', fs.R_OK | fs.W_OK, done);
+      fs.access('path/to/777', R_OK | W_OK, done);
     });
 
     it('promise works R_OK | W_OK and 777', function (done) {
-      fs.promises.access('path/to/777', fs.R_OK | fs.W_OK).then(done, done);
+      fs.promises.access('path/to/777', R_OK | W_OK).then(done, done);
     });
 
     it('works R_OK | W_OK | X_OK and 777', function (done) {
-      fs.access('path/to/777', fs.R_OK | fs.W_OK | fs.X_OK, done);
+      fs.access('path/to/777', R_OK | W_OK | X_OK, done);
     });
 
     it('promise works R_OK | W_OK | X_OK and 777', function (done) {
-      fs.promises
-        .access('path/to/777', fs.R_OK | fs.W_OK | fs.X_OK)
-        .then(done, done);
+      fs.promises.access('path/to/777', R_OK | W_OK | X_OK).then(done, done);
     });
 
     it('generates EACCESS for F_OK and an unreadable parent', function (done) {
@@ -645,14 +644,14 @@ if (process.getuid && process.getgid) {
 
     it('works for an accessible file', function () {
       fs.accessSync('path/to/777');
-      fs.accessSync('path/to/777', fs.F_OK);
-      fs.accessSync('path/to/777', fs.X_OK);
-      fs.accessSync('path/to/777', fs.W_OK);
-      fs.accessSync('path/to/777', fs.X_OK | fs.W_OK);
-      fs.accessSync('path/to/777', fs.R_OK);
-      fs.accessSync('path/to/777', fs.X_OK | fs.R_OK);
-      fs.accessSync('path/to/777', fs.W_OK | fs.R_OK);
-      fs.accessSync('path/to/777', fs.X_OK | fs.W_OK | fs.R_OK);
+      fs.accessSync('path/to/777', F_OK);
+      fs.accessSync('path/to/777', X_OK);
+      fs.accessSync('path/to/777', W_OK);
+      fs.accessSync('path/to/777', X_OK | W_OK);
+      fs.accessSync('path/to/777', R_OK);
+      fs.accessSync('path/to/777', X_OK | R_OK);
+      fs.accessSync('path/to/777', W_OK | R_OK);
+      fs.accessSync('path/to/777', X_OK | W_OK | R_OK);
     });
 
     it('throws EACCESS for broken link', function () {
@@ -670,25 +669,25 @@ if (process.getuid && process.getgid) {
     it('throws EACCESS for all but F_OK for 000', function () {
       fs.accessSync('path/to/000');
       assert.throws(function () {
-        fs.accessSync('path/to/000', fs.X_OK);
+        fs.accessSync('path/to/000', X_OK);
       });
       assert.throws(function () {
-        fs.accessSync('path/to/000', fs.W_OK);
+        fs.accessSync('path/to/000', W_OK);
       });
       assert.throws(function () {
-        fs.accessSync('path/to/000', fs.X_OK | fs.W_OK);
+        fs.accessSync('path/to/000', X_OK | W_OK);
       });
       assert.throws(function () {
-        fs.accessSync('path/to/000', fs.R_OK);
+        fs.accessSync('path/to/000', R_OK);
       });
       assert.throws(function () {
-        fs.accessSync('path/to/000', fs.X_OK | fs.R_OK);
+        fs.accessSync('path/to/000', X_OK | R_OK);
       });
       assert.throws(function () {
-        fs.accessSync('path/to/000', fs.W_OK | fs.R_OK);
+        fs.accessSync('path/to/000', W_OK | R_OK);
       });
       assert.throws(function () {
-        fs.accessSync('path/to/000', fs.X_OK | fs.W_OK | fs.R_OK);
+        fs.accessSync('path/to/000', X_OK | W_OK | R_OK);
       });
     });
   });
