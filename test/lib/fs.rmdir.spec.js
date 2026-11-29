@@ -1,5 +1,8 @@
+const {rejects} = require('assert').strict;
 const fs = require('fs');
+const {promisify} = require('util');
 const {afterEach, beforeEach, describe, it} = require('mocha');
+const {satisfies} = require('semver');
 const mock = require('../../lib/index.js');
 const helper = require('../helper.js');
 
@@ -114,58 +117,6 @@ describe('fs.rmdir(path, callback)', function () {
     );
   });
 
-  it('recursively remove empty directory', function (done) {
-    assert.equal(fs.statSync('path2/to').nlink, 4);
-
-    fs.rmdir('path2/to/empty', {recursive: true}, function (err) {
-      if (err) {
-        return done(err);
-      }
-      assert.isFalse(fs.existsSync('path2/to/empty'));
-      assert.equal(fs.statSync('path2/to').nlink, 3);
-      done();
-    });
-  });
-
-  it('promise recursively remove empty directory', function (done) {
-    assert.equal(fs.statSync('path2/to').nlink, 4);
-
-    fs.promises
-      .rmdir('path2/to/empty', {recursive: true})
-      .then(function () {
-        assert.isFalse(fs.existsSync('path2/to/empty'));
-        assert.equal(fs.statSync('path2/to').nlink, 3);
-        done();
-      })
-      .catch(done);
-  });
-
-  it('recursively remove non-empty directory', function (done) {
-    assert.equal(fs.statSync('path2/to').nlink, 4);
-
-    fs.rmdir('path2/to/non-empty', {recursive: true}, function (err) {
-      if (err) {
-        return done(err);
-      }
-      assert.isFalse(fs.existsSync('path2/to/non-empty'));
-      assert.equal(fs.statSync('path2/to').nlink, 3);
-      done();
-    });
-  });
-
-  it('promise recursively remove non-empty directory', function (done) {
-    assert.equal(fs.statSync('path2/to').nlink, 4);
-
-    fs.promises
-      .rmdir('path2/to/non-empty', {recursive: true})
-      .then(function () {
-        assert.isFalse(fs.existsSync('path2/to/non-empty'));
-        assert.equal(fs.statSync('path2/to').nlink, 3);
-        done();
-      })
-      .catch(done);
-  });
-
   if (testParentPerms) {
     it('fails if parent is not writeable', function (done) {
       fs.rmdir('unwriteable/child', function (err) {
@@ -217,25 +168,40 @@ describe('fs.rmdirSync(path)', function () {
     });
   });
 
-  it('recursively remove empty directory', function () {
-    assert.equal(fs.statSync('path2/to').nlink, 4);
-    fs.rmdirSync('path2/to/empty', {recursive: true});
-    assert.isFalse(fs.existsSync('path2/to/empty'));
-    assert.equal(fs.statSync('path2/to').nlink, 3);
-  });
-
-  it('recursively remove non-empty directory', function () {
-    assert.equal(fs.statSync('path2/to').nlink, 4);
-    fs.rmdirSync('path2/to/non-empty', {recursive: true});
-    assert.isFalse(fs.existsSync('path2/to/non-empty'));
-    assert.equal(fs.statSync('path2/to').nlink, 3);
-  });
-
   if (testParentPerms) {
     it('fails if parent is not writeable', function () {
       assert.throws(function () {
         fs.rmdirSync('unwriteable/child');
       });
     });
+  }
+});
+
+describe('legacy recursive rmdir', function () {
+  beforeEach(setup);
+  afterEach(mock.restore);
+
+  for (const [name, remove] of [
+    ['fs.rmdir()', promisify(fs.rmdir)],
+    ['fs.promises.rmdir()', fs.promises.rmdir],
+    ['fs.rmdirSync()', fs.rmdirSync],
+  ]) {
+    for (const directory of ['empty', 'non-empty']) {
+      it(`${name} follows Node behavior for a recursive ${directory} directory`, async function () {
+        const target = `path2/to/${directory}`;
+        assert.equal(fs.statSync('path2/to').nlink, 4);
+        if (satisfies(process.version, '>=25')) {
+          await rejects(async () => remove(target, {recursive: true}), {
+            code: 'ERR_INVALID_ARG_VALUE',
+          });
+          assert.isTrue(fs.existsSync(target));
+          assert.equal(fs.statSync('path2/to').nlink, 4);
+        } else {
+          await remove(target, {recursive: true});
+          assert.isFalse(fs.existsSync(target));
+          assert.equal(fs.statSync('path2/to').nlink, 3);
+        }
+      });
+    }
   }
 });
