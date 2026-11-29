@@ -81,11 +81,16 @@ describe('filesystem job compatibility', function () {
     assert.deepEqual(await readFile(virtualFile), contents);
     assert.deepEqual(await readFileAsync(virtualFile), contents);
     assert.deepEqual(fs.readFileSync(virtualFile), contents);
-    await assert.rejects(readFile(realFile), {code: 'ENOENT', path: realFile});
-    await assert.rejects(readFileAsync(realFile), {
-      code: 'ENOENT',
-      path: realFile,
-    });
+    for (const read of [readFile, readFileAsync]) {
+      await assert.rejects(read(realFile), (error) => {
+        assert.equal(error.code, 'ENOENT');
+        assert.equal(
+          path.toNamespacedPath(error.path),
+          path.toNamespacedPath(realFile),
+        );
+        return true;
+      });
+    }
     assert.throws(() => fs.readFileSync(realFile), {code: 'ENOENT'});
     await assert.rejects(readFile(directory), {code: 'EISDIR'});
     assert.equal(await mock.bypass(() => readFile(realFile, 'utf8')), 'disk');
