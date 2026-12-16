@@ -186,23 +186,50 @@ describe('Binding', function () {
     (process.getuid && process.getuid() !== 0 ? it : it.skip)(
       'starts relative lookup inside an already-entered cwd',
       function () {
-        const cwd = process.cwd();
-        const parent = path.dirname(cwd);
-        const system = FileSystem.create(
-          {
-            [parent]: FileSystem.directory({
-              mode: 0o000,
-              items: {[path.basename(cwd)]: {'file.txt': 'content'}},
-            }),
-          },
-          {createCwd: false, createTmp: false},
+        const fs = require('fs');
+        const os = require('os');
+        const originalCwd = process.cwd();
+        const temporary = fs.realpathSync(
+          fs.mkdtempSync(path.join(os.tmpdir(), 'mock-fs-cwd-')),
         );
-        const binding = new Binding(system);
-        assert.equal(binding.internalModuleStat('file.txt'), 0);
-        assert.equal(
-          binding.internalModuleStat(path.join(cwd, 'file.txt')),
-          require('../../lib/error.js').FSError.codes.EACCES.errno,
-        );
+        const parent = path.join(temporary, 'parent');
+        const cwd = path.join(parent, 'cwd');
+        try {
+          fs.mkdirSync(cwd, {recursive: true});
+          fs.writeFileSync(path.join(cwd, 'file.txt'), 'content');
+          process.chdir(cwd);
+          fs.chmodSync(parent, 0o000);
+          const native = process.binding('fs');
+          const expected = [
+            native.internalModuleStat('file.txt'),
+            native.internalModuleStat(path.join(cwd, 'file.txt')),
+          ];
+          assert.deepEqual(expected, [
+            0,
+            require('../../lib/error.js').FSError.codes.EACCES.errno,
+          ]);
+          const system = FileSystem.create(
+            {
+              [parent]: FileSystem.directory({
+                mode: 0o000,
+                items: {cwd: {'file.txt': 'content'}},
+              }),
+            },
+            {createCwd: false, createTmp: false},
+          );
+          const binding = new Binding(system);
+          assert.deepEqual(
+            [
+              binding.internalModuleStat('file.txt'),
+              binding.internalModuleStat(path.join(cwd, 'file.txt')),
+            ],
+            expected,
+          );
+        } finally {
+          fs.chmodSync(parent, 0o755);
+          process.chdir(originalCwd);
+          fs.rmSync(temporary, {recursive: true, force: true});
+        }
       },
     );
 
