@@ -244,3 +244,116 @@ describe('fs.readdirSync(path)', function () {
     });
   });
 });
+
+helper
+  .inVersion('^18.17.0 || >=20.1.0')
+  .describe('recursive directory isolation', function () {
+    afterEach(mock.restore);
+    const root = path.resolve('mock-only-recursive-root');
+    const entries = {
+      'file.txt': 'content',
+      dir: {'nested.txt': 'nested', sub: {'deep.txt': 'deep'}},
+    };
+    const expected = [
+      'dir',
+      'file.txt',
+      path.join('dir', 'nested.txt'),
+      path.join('dir', 'sub'),
+      path.join('dir', 'sub', 'deep.txt'),
+    ].sort();
+
+    function names(items, withFileTypes, base) {
+      return items
+        .map((item) =>
+          withFileTypes
+            ? path.relative(
+                base,
+                path.join(item.parentPath || item.path, item.name),
+              )
+            : item,
+        )
+        .sort();
+    }
+
+    [false, true].forEach(function (withFileTypes) {
+      it(
+        'lists mock-only descendants synchronously, withFileTypes=' +
+          withFileTypes,
+        function () {
+          mock({[root]: entries});
+          assert.deepEqual(
+            names(
+              fs.readdirSync(root, {recursive: true, withFileTypes}),
+              withFileTypes,
+              root,
+            ),
+            expected,
+          );
+        },
+      );
+
+      it(
+        'lists mock-only descendants with callbacks, withFileTypes=' +
+          withFileTypes,
+        function (done) {
+          mock({[root]: entries});
+          fs.readdir(
+            root,
+            {recursive: true, withFileTypes},
+            function (error, items) {
+              if (error) {
+                return done(error);
+              }
+              try {
+                assert.deepEqual(names(items, withFileTypes, root), expected);
+                done();
+              } catch (error) {
+                done(error);
+              }
+            },
+          );
+        },
+      );
+
+      it(
+        'lists mock-only descendants with promises, withFileTypes=' +
+          withFileTypes,
+        async function () {
+          mock({[root]: entries});
+          const items = await fs.promises.readdir(root, {
+            recursive: true,
+            withFileTypes,
+          });
+          assert.deepEqual(names(items, withFileTypes, root), expected);
+        },
+      );
+
+      it(
+        'ignores conflicting real directories and restores native traversal, withFileTypes=' +
+          withFileTypes,
+        function () {
+          const os = require('os');
+          const real = fs.mkdtempSync(
+            path.join(os.tmpdir(), 'mock-fs-readdir-'),
+          );
+          fs.mkdirSync(path.join(real, 'file.txt'));
+          const native = fs.readdirSync(real, {recursive: true});
+          try {
+            mock({[real]: entries});
+            assert.deepEqual(
+              names(
+                fs.readdirSync(real, {recursive: true, withFileTypes}),
+                withFileTypes,
+                real,
+              ),
+              expected,
+            );
+          } finally {
+            mock.restore();
+            assert.deepEqual(fs.readdirSync(real, {recursive: true}), native);
+            fs.rmSync(real, {recursive: true, force: true});
+          }
+        },
+      );
+    });
+  });

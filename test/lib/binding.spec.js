@@ -69,6 +69,115 @@ describe('Binding', function () {
     assert.equal(binding.getSystem(), system);
   });
 
+  describe('#internalModuleStat()', function () {
+    it('identifies directories', function () {
+      assert.equal(new Binding(system).internalModuleStat('mock-dir'), 1);
+    });
+
+    it('identifies files', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat(
+          path.join('mock-dir', 'one.txt'),
+        ),
+        0,
+      );
+    });
+
+    it('follows chained directory and file symlinks', function () {
+      const binding = new Binding(system);
+      assert.equal(binding.internalModuleStat('mock-dir/dir-link2'), 1);
+      assert.equal(binding.internalModuleStat('mock-dir/one-link2.txt'), 0);
+    });
+
+    it('returns errno for missing paths', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat('missing'),
+        require('../../lib/error.js').FSError.codes.ENOENT.errno,
+      );
+    });
+
+    it('returns errno for a non-directory parent', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat('mock-dir/one.txt/child'),
+        require('../../lib/error.js').FSError.codes.ENOTDIR.errno,
+      );
+    });
+
+    it('returns errno for dangling symlinks', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat('mock-dir/dead-link'),
+        require('../../lib/error.js').FSError.codes.ENOENT.errno,
+      );
+    });
+
+    it('bounds cyclic symlinks', function () {
+      const binding = new Binding(
+        FileSystem.create({loop: FileSystem.symlink({path: 'loop'})}),
+      );
+      assert.equal(
+        binding.internalModuleStat('loop'),
+        require('../../lib/error.js').FSError.codes.ELOOP.errno,
+      );
+    });
+
+    it('bounds cyclic symlinks in intermediate path components', function () {
+      const program = `
+        const Binding = require(${JSON.stringify(require.resolve('../../lib/binding.js'))});
+        const FileSystem = require(${JSON.stringify(require.resolve('../../lib/filesystem.js'))});
+        const binding = new Binding(FileSystem.create({
+          a: FileSystem.symlink({path: 'b'}),
+          b: FileSystem.symlink({path: 'a'}),
+        }));
+        console.log(binding.internalModuleStat('a/file'));
+      `;
+      const result = require('child_process').spawnSync(
+        process.execPath,
+        ['-e', program],
+        {
+          encoding: 'utf8',
+          timeout: 1000,
+        },
+      );
+      assert.isUndefined(result.error);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(
+        result.stdout.trim(),
+        String(require('../../lib/error.js').FSError.codes.ELOOP.errno),
+      );
+    });
+
+    it('treats an empty path as missing', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat(''),
+        require('../../lib/error.js').FSError.codes.ENOENT.errno,
+      );
+    });
+
+    it('preserves directory requirements in path components', function () {
+      const binding = new Binding(system);
+      ['', '.', '..'].forEach(function (suffix) {
+        assert.equal(
+          binding.internalModuleStat('mock-dir/one.txt/' + suffix),
+          require('../../lib/error.js').FSError.codes.ENOTDIR.errno,
+        );
+      });
+      assert.equal(
+        binding.internalModuleStat('mock-dir/non-empty/../one.txt'),
+        0,
+      );
+    });
+
+    it('does not hide unexpected implementation errors', function () {
+      const error = new Error('unexpected');
+      const brokenSystem = FileSystem.create();
+      brokenSystem.getRoot().getItem = function () {
+        throw error;
+      };
+      const binding = new Binding(brokenSystem);
+      assert.throws(() => binding.internalModuleStat('file'), error);
+    });
+  });
+
   describe('#stat()', function () {
     it('calls callback with a Stats instance', function (done) {
       const binding = new Binding(system);
