@@ -508,3 +508,61 @@ if (process.getuid && process.getgid) {
     });
   });
 }
+
+describe('internal module stat isolation', function () {
+  it('restores native stat classification outside a mock', function () {
+    const real = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'mock-fs-stat-')),
+    );
+    const binding = process.binding('fs');
+    try {
+      assert.equal(binding.internalModuleStat(real), 1);
+      mock({[real]: 'mock file'});
+      assert.equal(binding.internalModuleStat(real), 0);
+      mock.restore();
+      assert.equal(binding.internalModuleStat(real), 1);
+    } finally {
+      mock.restore();
+      fs.rmSync(real, {recursive: true, force: true});
+    }
+  });
+
+  it('loads mock module contents and restores real module loading', function () {
+    const real = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'mock-fs-module-')),
+    );
+    const filename = path.join(real, 'module.cjs');
+    fs.writeFileSync(filename, 'module.exports = 42;');
+    const moduleId = require.resolve(filename);
+    try {
+      mock({[filename]: 'module.exports = 13;'});
+      assert.equal(require(moduleId), 13);
+      delete require.cache[moduleId];
+      mock.restore();
+      assert.equal(require(moduleId), 42);
+    } finally {
+      mock.restore();
+      delete require.cache[moduleId];
+      fs.rmSync(real, {recursive: true, force: true});
+    }
+  });
+});
+
+describe('relative module stat cwd', function () {
+  afterEach(mock.restore);
+
+  it('resolves a logical cwd symlink before relative parent components', function () {
+    const base = path.resolve('mock-stat-cwd');
+    mock({
+      [base]: {
+        real: {nested: {'file.txt': 'content'}, 'outside.txt': 'outside'},
+        logical: mock.symlink({path: 'real/nested'}),
+      },
+    });
+    process.chdir(path.join(base, 'logical'));
+    const binding = process.binding('fs');
+    assert.equal(binding.internalModuleStat('file.txt'), 0);
+    assert.equal(binding.internalModuleStat('../outside.txt'), 0);
+    assert.equal(binding.internalModuleStat('..'), 1);
+  });
+});

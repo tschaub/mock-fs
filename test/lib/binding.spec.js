@@ -69,6 +69,183 @@ describe('Binding', function () {
     assert.equal(binding.getSystem(), system);
   });
 
+  describe('#internalModuleStat()', function () {
+    it('identifies directories', function () {
+      assert.equal(new Binding(system).internalModuleStat('mock-dir'), 1);
+    });
+
+    it('identifies files', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat(
+          path.join('mock-dir', 'one.txt'),
+        ),
+        0,
+      );
+    });
+
+    it('follows chained directory and file symlinks', function () {
+      const binding = new Binding(system);
+      assert.equal(binding.internalModuleStat('mock-dir/dir-link2'), 1);
+      assert.equal(binding.internalModuleStat('mock-dir/one-link2.txt'), 0);
+    });
+
+    it('returns errno for missing paths', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat('missing'),
+        require('../../lib/error.js').FSError.codes.ENOENT.errno,
+      );
+    });
+
+    it('returns errno for a non-directory parent', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat('mock-dir/one.txt/child'),
+        require('../../lib/error.js').FSError.codes.ENOTDIR.errno,
+      );
+    });
+
+    it('returns errno for dangling symlinks', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat('mock-dir/dead-link'),
+        require('../../lib/error.js').FSError.codes.ENOENT.errno,
+      );
+    });
+
+    it('bounds cyclic symlinks', function () {
+      const binding = new Binding(
+        FileSystem.create({loop: FileSystem.symlink({path: 'loop'})}),
+      );
+      assert.equal(
+        binding.internalModuleStat('loop'),
+        require('../../lib/error.js').FSError.codes.ELOOP.errno,
+      );
+    });
+
+    it('bounds cyclic symlinks in intermediate path components', function () {
+      const program = `
+        const Binding = require(${JSON.stringify(require.resolve('../../lib/binding.js'))});
+        const FileSystem = require(${JSON.stringify(require.resolve('../../lib/filesystem.js'))});
+        const binding = new Binding(FileSystem.create({
+          a: FileSystem.symlink({path: 'b'}),
+          b: FileSystem.symlink({path: 'a'}),
+        }));
+        console.log(binding.internalModuleStat('a/file'));
+      `;
+      const result = require('child_process').spawnSync(
+        process.execPath,
+        ['-e', program],
+        {
+          encoding: 'utf8',
+          timeout: 1000,
+        },
+      );
+      assert.isUndefined(result.error);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(
+        result.stdout.trim(),
+        String(require('../../lib/error.js').FSError.codes.ELOOP.errno),
+      );
+    });
+
+    it('treats an empty path as missing', function () {
+      assert.equal(
+        new Binding(system).internalModuleStat(''),
+        require('../../lib/error.js').FSError.codes.ENOENT.errno,
+      );
+    });
+
+    it('preserves directory requirements in path components', function () {
+      const binding = new Binding(system);
+      ['', '.', '..'].forEach(function (suffix) {
+        assert.equal(
+          binding.internalModuleStat('mock-dir/one.txt/' + suffix),
+          require('../../lib/error.js').FSError.codes.ENOTDIR.errno,
+        );
+      });
+      assert.equal(
+        binding.internalModuleStat('mock-dir/non-empty/../one.txt'),
+        0,
+      );
+    });
+
+    (process.getuid && process.getuid() !== 0 ? it : it.skip)(
+      'does not require search permission for an empty trailing component',
+      function () {
+        const binding = new Binding(
+          FileSystem.create({locked: FileSystem.directory({mode: 0o000})}),
+        );
+        const denied = require('../../lib/error.js').FSError.codes.EACCES.errno;
+        assert.deepEqual(
+          ['', '/', '/.', '/..', '/file'].map((suffix) =>
+            binding.internalModuleStat('locked' + suffix),
+          ),
+          [1, 1, denied, denied, denied],
+        );
+      },
+    );
+
+    (process.getuid && process.getuid() !== 0 ? it : it.skip)(
+      'starts relative lookup inside an already-entered cwd',
+      function () {
+        const fs = require('fs');
+        const os = require('os');
+        const originalCwd = process.cwd();
+        const temporary = fs.realpathSync(
+          fs.mkdtempSync(path.join(os.tmpdir(), 'mock-fs-cwd-')),
+        );
+        const parent = path.join(temporary, 'parent');
+        const cwd = path.join(parent, 'cwd');
+        try {
+          fs.mkdirSync(cwd, {recursive: true});
+          fs.writeFileSync(path.join(cwd, 'file.txt'), 'content');
+          process.chdir(cwd);
+          // Cache the entered cwd before making its ancestors unsearchable.
+          process.cwd();
+          fs.chmodSync(parent, 0o000);
+          const native = process.binding('fs');
+          const expected = [
+            native.internalModuleStat('file.txt'),
+            native.internalModuleStat(path.join(cwd, 'file.txt')),
+          ];
+          assert.deepEqual(expected, [
+            0,
+            require('../../lib/error.js').FSError.codes.EACCES.errno,
+          ]);
+          const system = FileSystem.create(
+            {
+              [parent]: FileSystem.directory({
+                mode: 0o000,
+                items: {cwd: {'file.txt': 'content'}},
+              }),
+            },
+            {createCwd: false, createTmp: false},
+          );
+          const binding = new Binding(system);
+          assert.deepEqual(
+            [
+              binding.internalModuleStat('file.txt'),
+              binding.internalModuleStat(path.join(cwd, 'file.txt')),
+            ],
+            expected,
+          );
+        } finally {
+          fs.chmodSync(parent, 0o755);
+          process.chdir(originalCwd);
+          fs.rmSync(temporary, {recursive: true, force: true});
+        }
+      },
+    );
+
+    it('does not hide unexpected implementation errors', function () {
+      const error = new Error('unexpected');
+      const brokenSystem = FileSystem.create();
+      brokenSystem.getRoot().getItem = function () {
+        throw error;
+      };
+      const binding = new Binding(brokenSystem);
+      assert.throws(() => binding.internalModuleStat('file'), error);
+    });
+  });
+
   describe('#stat()', function () {
     it('calls callback with a Stats instance', function (done) {
       const binding = new Binding(system);
