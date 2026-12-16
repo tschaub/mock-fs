@@ -547,3 +547,22 @@ describe('internal module stat isolation', function () {
     }
   });
 });
+
+describe('relative module stat cwd', function () {
+  afterEach(mock.restore);
+
+  it('resolves a logical cwd symlink before relative parent components', function () {
+    const base = path.resolve('mock-stat-cwd');
+    mock({
+      [base]: {
+        real: {nested: {'file.txt': 'content'}, 'outside.txt': 'outside'},
+        logical: mock.symlink({path: 'real/nested'}),
+      },
+    });
+    process.chdir(path.join(base, 'logical'));
+    const binding = process.binding('fs');
+    assert.equal(binding.internalModuleStat('file.txt'), 0);
+    assert.equal(binding.internalModuleStat('../outside.txt'), 0);
+    assert.equal(binding.internalModuleStat('..'), 1);
+  });
+});

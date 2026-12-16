@@ -183,6 +183,29 @@ describe('Binding', function () {
       },
     );
 
+    (process.getuid && process.getuid() !== 0 ? it : it.skip)(
+      'starts relative lookup inside an already-entered cwd',
+      function () {
+        const cwd = process.cwd();
+        const parent = path.dirname(cwd);
+        const system = FileSystem.create(
+          {
+            [parent]: FileSystem.directory({
+              mode: 0o000,
+              items: {[path.basename(cwd)]: {'file.txt': 'content'}},
+            }),
+          },
+          {createCwd: false, createTmp: false},
+        );
+        const binding = new Binding(system);
+        assert.equal(binding.internalModuleStat('file.txt'), 0);
+        assert.equal(
+          binding.internalModuleStat(path.join(cwd, 'file.txt')),
+          require('../../lib/error.js').FSError.codes.EACCES.errno,
+        );
+      },
+    );
+
     it('does not hide unexpected implementation errors', function () {
       const error = new Error('unexpected');
       const brokenSystem = FileSystem.create();
