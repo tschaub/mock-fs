@@ -198,6 +198,8 @@ describe('Binding', function () {
           fs.mkdirSync(cwd, {recursive: true});
           fs.writeFileSync(path.join(cwd, 'file.txt'), 'content');
           process.chdir(cwd);
+          // Cache the entered cwd before making its ancestors unsearchable.
+          process.cwd();
           fs.chmodSync(parent, 0o000);
           const native = process.binding('fs');
           const expected = [
