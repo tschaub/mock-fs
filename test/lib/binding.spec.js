@@ -167,6 +167,22 @@ describe('Binding', function () {
       );
     });
 
+    (process.getuid && process.getuid() !== 0 ? it : it.skip)(
+      'does not require search permission for an empty trailing component',
+      function () {
+        const binding = new Binding(
+          FileSystem.create({locked: FileSystem.directory({mode: 0o000})}),
+        );
+        const denied = require('../../lib/error.js').FSError.codes.EACCES.errno;
+        assert.deepEqual(
+          ['', '/', '/.', '/..', '/file'].map((suffix) =>
+            binding.internalModuleStat('locked' + suffix),
+          ),
+          [1, 1, denied, denied, denied],
+        );
+      },
+    );
+
     it('does not hide unexpected implementation errors', function () {
       const error = new Error('unexpected');
       const brokenSystem = FileSystem.create();
